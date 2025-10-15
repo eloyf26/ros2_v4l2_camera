@@ -41,11 +41,16 @@ V4L2Camera::V4L2Camera(rclcpp::NodeOptions const & options)
   // Prepare publisher
   // This should happen before registering on_set_parameters_callback,
   // else transport plugins will fail to declare their parameters
+  // Use BEST_EFFORT QoS with depth=1 for low-latency camera data
+  auto qos = rclcpp::QoS(rclcpp::KeepLast(1));
+  qos.reliability(rclcpp::ReliabilityPolicy::BestEffort);
+
   if (options.use_intra_process_comms()) {
-    image_pub_ = create_publisher<sensor_msgs::msg::Image>("image_raw", 10);
-    info_pub_ = create_publisher<sensor_msgs::msg::CameraInfo>("camera_info", 10);
+    image_pub_ = create_publisher<sensor_msgs::msg::Image>("/camera/image", qos);
+    info_pub_ = create_publisher<sensor_msgs::msg::CameraInfo>("/camera/camera_info", qos);
   } else {
-    camera_transport_pub_ = image_transport::create_camera_publisher(this, "image_raw");
+    camera_transport_pub_ = image_transport::create_camera_publisher(this, "/camera/image",
+      rmw_qos_profile_t{qos.get_rmw_qos_profile()});
   }
 
   parameters_.declareStaticParameters();
